@@ -1,0 +1,24 @@
+# Foundry generated files
+cache/
+out/
+
+# Foundry dependency lock file
+foundry.lock
+
+# Local environment files
+.env
+.env.*
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Foundry dependencies
+contracts/lib/
+
+# Foundry dependencies
+lib/
+contracts/lib/
+
