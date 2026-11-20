@@ -1,0 +1,98 @@
+export const CHALLENGES = [
+  {
+    id: 1,
+    title: "Challenge 1: Reentrancy Vault",
+    category: "Reentrancy",
+    difficulty: "Easy",
+    points: 100,
+    contract: "ReentrancyVulnerable.sol",
+    flag: "CTF{r33ntr4ncy_c3i_p4tt3rn_f1x}",
+    description:
+      "Drain all ETH from the vault before your internal balance mapping is updated.",
+    hint: "Use a malicious receive() fallback to recursively call withdraw().",
+  },
+  {
+    id: 2,
+    title: "Challenge 2: Broken Access Control",
+    category: "Access Control",
+    difficulty: "Easy",
+    points: 100,
+    contract: "AccessControlVulnerable.sol",
+    flag: "CTF{0nly_0wn3r_m0d1f13r_r3qu1r3d}",
+    description:
+      "Take over privileged administrative state without being the contract deployer.",
+    hint: "Check which external functions lack a msg.sender == owner check.",
+  },
+  {
+    id: 3,
+    title: "Challenge 3: Signature Replay",
+    category: "Cryptography",
+    difficulty: "Medium",
+    points: 200,
+    contract: "SignatureReplayVulnerable.sol",
+    flag: "CTF{n0nc3_4nd_ch41n1d_pr3v3nt_r3pl4y}",
+    description:
+      "Reuse a single valid off-chain ECDSA signature multiple times to drain funds.",
+    hint: "Does the contract track consumed nonces or signature hashes?",
+  },
+  {
+    id: 4,
+    title: "Challenge 4: Storage Collision via Delegatecall",
+    category: "Proxy / Delegatecall",
+    difficulty: "Medium",
+    points: 200,
+    contract: "DelegateCallVulnerable.sol",
+    flag: "CTF{d3l3g4t3c4ll_st0r4g3_sl0t_0}",
+    description:
+      "Overwrite slot 0 (owner) of the caller contract through an untrusted delegatecall.",
+    hint: "delegatecall executes target code using the caller's storage layout.",
+  },
+  {
+    id: 5,
+    title: "Challenge 5: Mempool Front-Running",
+    category: "MEV / Front-Running",
+    difficulty: "Medium",
+    points: 200,
+    contract: "FrontRunningVulnerable.sol",
+    flag: "CTF{c0mm1t_r3v34l_st0ps_m3v}",
+    description:
+      "Intercept a plaintext solution in the mempool and claim the reward first.",
+    hint: "Submit the exact same solution with higher priority before the victim's tx lands.",
+  },
+  {
+    id: 6,
+    title: "Challenge 6: Oracle Price Manipulation",
+    category: "DeFi / Oracle",
+    difficulty: "Medium",
+    points: 250,
+    contract: "OracleManipulationVulnerable.sol",
+    flag: "CTF{trust3d_0r4cl3_v4l1d4t10n}",
+    description:
+      "Manipulate the token price down to 0.01 ETH and buy 100x tokens for 1 ETH.",
+    hint: "Inspect who is allowed to call updatePrice().",
+  },
+  {
+    id: 7,
+    title: "Challenge 7: ERC-4626 First-Depositor Inflation",
+    category: "DeFi / Vault Math",
+    difficulty: "Hard",
+    points: 300,
+    contract: "ERC4626InflationVulnerable.sol",
+    flag: "CTF{v1rtu4l_sh4r3s_0ffs3t_f1x}",
+    description:
+      "Inflate the vault share price so the next depositor receives 0 shares, then steal their deposit.",
+    hint: "Deposit 1 wei first, then donate ETH directly to inflate totalAssets().",
+  },
+  {
+    id: 8,
+    title: "Challenge 8: Push-Payment Denial of Service",
+    category: "Denial of Service",
+    difficulty: "Hard",
+    points: 250,
+    contract: "DenialOfServiceVulnerable.sol",
+    flag: "CTF{pull_0v3r_push_w1thdr4w4l}",
+    description:
+      "Become the highest bidder and permanently freeze the auction so nobody else can bid.",
+    hint: "Revert inside receive() when the auction tries to refund your contract.",
+  },
+];
