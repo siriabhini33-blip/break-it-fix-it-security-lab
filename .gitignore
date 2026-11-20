@@ -22,3 +22,7 @@ contracts/lib/
 lib/
 contracts/lib/
 
+# Python virtual environment & Next.js scoreboard
+contracts/.venv/
+scoreboard/node_modules/
+scoreboard/.next/

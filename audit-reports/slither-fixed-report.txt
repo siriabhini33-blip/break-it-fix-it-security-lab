@@ -1,0 +1,97 @@
+'forge clean' running (wd: /home/swayams_laptop/projects/break-fix-security-lab/contracts)
+'forge config --json' running
+'forge build --build-info --deny never fixed' running (wd: /home/swayams_laptop/projects/break-fix-security-lab/contracts)
+INFO:Detectors:
+Detector: arbitrary-send-eth
+SignatureReplayFixed.withdrawWithSignature(address,uint256,uint256,bytes32,bytes) (fixed/SignatureReplayFixed.sol#18-51) sends eth to arbitrary user
+	Dangerous calls:
+	- (success,None) = address(_user).call{value: _amount}() (fixed/SignatureReplayFixed.sol#48)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#functions-that-send-ether-to-arbitrary-destinations
+INFO:Detectors:
+Detector: controlled-delegatecall
+DelegateCallFixed.execute(address,bytes) (fixed/DelegateCallFixed.sol#14-20) uses delegatecall to a input-controlled function id
+	- (success,None) = _target.delegatecall(_data) (fixed/DelegateCallFixed.sol#17)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#controlled-delegatecall
+INFO:Detectors:
+Detector: locked-ether
+Contract locking ether found:
+	Contract FrontRunningFixed (fixed/FrontRunningFixed.sol#4-67) has payable functions:
+	 - FrontRunningFixed.commitBid(bytes32) (fixed/FrontRunningFixed.sol#19-29)
+	But does not have a function to withdraw the ether
+Contract locking ether found:
+	Contract OracleManipulationFixed (fixed/OracleManipulationFixed.sol#4-40) has payable functions:
+	 - OracleManipulationFixed.buyTokens() (fixed/OracleManipulationFixed.sol#27-35)
+	But does not have a function to withdraw the ether
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#contracts-that-lock-ether
+INFO:Detectors:
+Detector: events-maths
+AccessControlFixed.setSecretValue(uint256) (fixed/AccessControlFixed.sol#19-21) should emit an event for: 
+	- secretValue = _value (fixed/AccessControlFixed.sol#20) 
+OracleManipulationFixed.updatePrice(uint256) (fixed/OracleManipulationFixed.sol#21-24) should emit an event for: 
+	- tokenPrice = _newPrice (fixed/OracleManipulationFixed.sol#23) 
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#missing-events-arithmetic
+INFO:Detectors:
+Detector: missing-zero-check
+SignatureReplayFixed.constructor(address)._signer (fixed/SignatureReplayFixed.sol#10) lacks a zero-check on :
+		- signer = _signer (fixed/SignatureReplayFixed.sol#11)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#missing-zero-address-validation
+INFO:Detectors:
+Detector: assembly
+SignatureReplayFixed.recoverSigner(bytes32,bytes) (fixed/SignatureReplayFixed.sol#57-74) uses assembly
+	- INLINE ASM (fixed/SignatureReplayFixed.sol#67-71)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#assembly-usage
+INFO:Detectors:
+Detector: solc-version
+Version constraint ^0.8.20 contains known severe issues (https://solidity.readthedocs.io/en/latest/bugs.html)
+	- VerbatimInvalidDeduplication
+	- FullInlinerNonExpressionSplitArgumentEvaluationOrder
+	- MissingSideEffectsOnSelectorAccess.
+It is used by:
+	- ^0.8.20 (fixed/AccessControlFixed.sol#2)
+	- ^0.8.20 (fixed/DelegateCallFixed.sol#2)
+	- ^0.8.20 (fixed/DenialOfServiceFixed.sol#2)
+	- ^0.8.20 (fixed/ERC4626InflationFixed.sol#2)
+	- ^0.8.20 (fixed/FrontRunningFixed.sol#2)
+	- ^0.8.20 (fixed/OracleManipulationFixed.sol#2)
+	- ^0.8.20 (fixed/ReentrancyFixed.sol#2)
+	- ^0.8.20 (fixed/SignatureReplayFixed.sol#2)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#incorrect-versions-of-solidity
+INFO:Detectors:
+Detector: low-level-calls
+Low level call in DelegateCallFixed.execute(address,bytes) (fixed/DelegateCallFixed.sol#14-20):
+	- (success,None) = _target.delegatecall(_data) (fixed/DelegateCallFixed.sol#17)
+Low level call in DenialOfServiceFixed.withdrawRefund() (fixed/DenialOfServiceFixed.sol#21-29):
+	- (ok,None) = address(msg.sender).call{value: amount}() (fixed/DenialOfServiceFixed.sol#27)
+Low level call in ERC4626InflationFixed.withdraw(uint256) (fixed/ERC4626InflationFixed.sol#29-41):
+	- (ok,None) = msg.sender.call{value: assets}() (fixed/ERC4626InflationFixed.sol#39)
+Low level call in ReentrancyFixed.withdraw() (fixed/ReentrancyFixed.sol#11-23):
+	- (success,None) = msg.sender.call{value: amount}() (fixed/ReentrancyFixed.sol#20)
+Low level call in SignatureReplayFixed.withdrawWithSignature(address,uint256,uint256,bytes32,bytes) (fixed/SignatureReplayFixed.sol#18-51):
+	- (success,None) = address(_user).call{value: _amount}() (fixed/SignatureReplayFixed.sol#48)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
+INFO:Detectors:
+Detector: naming-convention
+Parameter AccessControlFixed.setSecretValue(uint256)._value (fixed/AccessControlFixed.sol#19) is not in mixedCase
+Parameter DelegateCallFixed.execute(address,bytes)._target (fixed/DelegateCallFixed.sol#14) is not in mixedCase
+Parameter DelegateCallFixed.execute(address,bytes)._data (fixed/DelegateCallFixed.sol#14) is not in mixedCase
+Parameter FrontRunningFixed.commitBid(bytes32)._commitment (fixed/FrontRunningFixed.sol#19) is not in mixedCase
+Parameter FrontRunningFixed.revealBid(uint256,bytes32)._bidAmount (fixed/FrontRunningFixed.sol#37) is not in mixedCase
+Parameter FrontRunningFixed.revealBid(uint256,bytes32)._secret (fixed/FrontRunningFixed.sol#37) is not in mixedCase
+Parameter OracleManipulationFixed.updatePrice(uint256)._newPrice (fixed/OracleManipulationFixed.sol#21) is not in mixedCase
+Parameter SignatureReplayFixed.withdrawWithSignature(address,uint256,uint256,bytes32,bytes)._user (fixed/SignatureReplayFixed.sol#19) is not in mixedCase
+Parameter SignatureReplayFixed.withdrawWithSignature(address,uint256,uint256,bytes32,bytes)._amount (fixed/SignatureReplayFixed.sol#20) is not in mixedCase
+Parameter SignatureReplayFixed.withdrawWithSignature(address,uint256,uint256,bytes32,bytes)._nonce (fixed/SignatureReplayFixed.sol#21) is not in mixedCase
+Parameter SignatureReplayFixed.withdrawWithSignature(address,uint256,uint256,bytes32,bytes)._messageHash (fixed/SignatureReplayFixed.sol#22) is not in mixedCase
+Parameter SignatureReplayFixed.withdrawWithSignature(address,uint256,uint256,bytes32,bytes)._signature (fixed/SignatureReplayFixed.sol#23) is not in mixedCase
+Parameter SignatureReplayFixed.getNonce(address)._user (fixed/SignatureReplayFixed.sol#53) is not in mixedCase
+Parameter SignatureReplayFixed.recoverSigner(bytes32,bytes)._hash (fixed/SignatureReplayFixed.sol#58) is not in mixedCase
+Parameter SignatureReplayFixed.recoverSigner(bytes32,bytes)._signature (fixed/SignatureReplayFixed.sol#59) is not in mixedCase
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#conformance-to-solidity-naming-conventions
+INFO:Detectors:
+Detector: immutable-states
+AccessControlFixed.owner (fixed/AccessControlFixed.sol#5) should be immutable 
+DelegateCallFixed.owner (fixed/DelegateCallFixed.sol#5) should be immutable 
+OracleManipulationFixed.owner (fixed/OracleManipulationFixed.sol#7) should be immutable 
+SignatureReplayFixed.signer (fixed/SignatureReplayFixed.sol#8) should be immutable 
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#state-variables-that-could-be-declared-immutable
+INFO:Slither:fixed/ analyzed (8 contracts with 102 detectors), 33 result(s) found

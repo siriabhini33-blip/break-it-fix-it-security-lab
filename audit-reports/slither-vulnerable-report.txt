@@ -1,0 +1,115 @@
+'forge clean' running (wd: /home/swayams_laptop/projects/break-fix-security-lab/contracts)
+'forge config --json' running
+'forge build --build-info --deny never vulnerable' running (wd: /home/swayams_laptop/projects/break-fix-security-lab/contracts)
+INFO:Detectors:
+Detector: arbitrary-send-eth
+SignatureReplayVulnerable.withdrawWithSignature(address,uint256,bytes32,bytes) (vulnerable/SignatureReplayVulnerable.sol#19-37) sends eth to arbitrary user
+	Dangerous calls:
+	- (success,None) = address(_user).call{value: _amount}() (vulnerable/SignatureReplayVulnerable.sol#34)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#functions-that-send-ether-to-arbitrary-destinations
+INFO:Detectors:
+Detector: controlled-delegatecall
+DelegateCallVulnerable.execute(address,bytes) (vulnerable/DelegateCallVulnerable.sol#15-19) uses delegatecall to a input-controlled function id
+	- (success,None) = _implementation.delegatecall(_data) (vulnerable/DelegateCallVulnerable.sol#16)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#controlled-delegatecall
+INFO:Detectors:
+Detector: reentrancy-eth
+Reentrancy in DenialOfServiceVulnerable.bid() (vulnerable/DenialOfServiceVulnerable.sol#11-21):
+	External calls:
+	- (ok,None) = address(highestBidder).call{value: highestBid}() (vulnerable/DenialOfServiceVulnerable.sol#15)
+	State variables written after the call(s):
+	- highestBid = msg.value (vulnerable/DenialOfServiceVulnerable.sol#20)
+	DenialOfServiceVulnerable.highestBid (vulnerable/DenialOfServiceVulnerable.sol#6) can be used in cross function reentrancies:
+	- DenialOfServiceVulnerable.bid() (vulnerable/DenialOfServiceVulnerable.sol#11-21)
+	- DenialOfServiceVulnerable.highestBid (vulnerable/DenialOfServiceVulnerable.sol#6)
+	- highestBidder = msg.sender (vulnerable/DenialOfServiceVulnerable.sol#19)
+	DenialOfServiceVulnerable.highestBidder (vulnerable/DenialOfServiceVulnerable.sol#5) can be used in cross function reentrancies:
+	- DenialOfServiceVulnerable.bid() (vulnerable/DenialOfServiceVulnerable.sol#11-21)
+	- DenialOfServiceVulnerable.highestBidder (vulnerable/DenialOfServiceVulnerable.sol#5)
+Reentrancy in ReentrancyVulnerable.withdraw() (vulnerable/ReentrancyVulnerable.sol#11-23):
+	External calls:
+	- (success,None) = msg.sender.call{value: amount}() (vulnerable/ReentrancyVulnerable.sol#18)
+	State variables written after the call(s):
+	- balances[msg.sender] = 0 (vulnerable/ReentrancyVulnerable.sol#22)
+	ReentrancyVulnerable.balances (vulnerable/ReentrancyVulnerable.sol#5) can be used in cross function reentrancies:
+	- ReentrancyVulnerable.balances (vulnerable/ReentrancyVulnerable.sol#5)
+	- ReentrancyVulnerable.deposit() (vulnerable/ReentrancyVulnerable.sol#7-9)
+	- ReentrancyVulnerable.withdraw() (vulnerable/ReentrancyVulnerable.sol#11-23)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#reentrancy-vulnerabilities-1
+INFO:Detectors:
+Detector: incorrect-equality
+ERC4626InflationVulnerable.deposit() (vulnerable/ERC4626InflationVulnerable.sol#16-31) uses a dangerous strict equality:
+	- supply == 0 (vulnerable/ERC4626InflationVulnerable.sol#23)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#dangerous-strict-equalities
+INFO:Detectors:
+Detector: locked-ether
+Contract locking ether found:
+	Contract FrontRunningVulnerable (vulnerable/FrontRunningVulnerable.sol#4-25) has payable functions:
+	 - FrontRunningVulnerable.placeBid() (vulnerable/FrontRunningVulnerable.sol#8-16)
+	But does not have a function to withdraw the ether
+Contract locking ether found:
+	Contract OracleManipulationVulnerable (vulnerable/OracleManipulationVulnerable.sol#4-31) has payable functions:
+	 - OracleManipulationVulnerable.buyTokens() (vulnerable/OracleManipulationVulnerable.sol#18-26)
+	But does not have a function to withdraw the ether
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#contracts-that-lock-ether
+INFO:Detectors:
+Detector: missing-zero-check
+DelegateCallVulnerable.execute(address,bytes)._implementation (vulnerable/DelegateCallVulnerable.sol#15) lacks a zero-check on :
+		- (success,None) = _implementation.delegatecall(_data) (vulnerable/DelegateCallVulnerable.sol#16)
+SignatureReplayVulnerable.constructor(address)._signer (vulnerable/SignatureReplayVulnerable.sol#9) lacks a zero-check on :
+		- signer = _signer (vulnerable/SignatureReplayVulnerable.sol#10)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#missing-zero-address-validation
+INFO:Detectors:
+Detector: assembly
+SignatureReplayVulnerable.recoverSigner(bytes32,bytes) (vulnerable/SignatureReplayVulnerable.sol#39-56) uses assembly
+	- INLINE ASM (vulnerable/SignatureReplayVulnerable.sol#49-53)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#assembly-usage
+INFO:Detectors:
+Detector: solc-version
+Version constraint ^0.8.20 contains known severe issues (https://solidity.readthedocs.io/en/latest/bugs.html)
+	- VerbatimInvalidDeduplication
+	- FullInlinerNonExpressionSplitArgumentEvaluationOrder
+	- MissingSideEffectsOnSelectorAccess.
+It is used by:
+	- ^0.8.20 (vulnerable/AccessControlVulnerable.sol#2)
+	- ^0.8.20 (vulnerable/DelegateCallVulnerable.sol#2)
+	- ^0.8.20 (vulnerable/DenialOfServiceVulnerable.sol#2)
+	- ^0.8.20 (vulnerable/ERC4626InflationVulnerable.sol#2)
+	- ^0.8.20 (vulnerable/FrontRunningVulnerable.sol#2)
+	- ^0.8.20 (vulnerable/OracleManipulationVulnerable.sol#2)
+	- ^0.8.20 (vulnerable/ReentrancyVulnerable.sol#2)
+	- ^0.8.20 (vulnerable/SignatureReplayVulnerable.sol#2)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#incorrect-versions-of-solidity
+INFO:Detectors:
+Detector: low-level-calls
+Low level call in DelegateCallVulnerable.execute(address,bytes) (vulnerable/DelegateCallVulnerable.sol#15-19):
+	- (success,None) = _implementation.delegatecall(_data) (vulnerable/DelegateCallVulnerable.sol#16)
+Low level call in DenialOfServiceVulnerable.bid() (vulnerable/DenialOfServiceVulnerable.sol#11-21):
+	- (ok,None) = address(highestBidder).call{value: highestBid}() (vulnerable/DenialOfServiceVulnerable.sol#15)
+Low level call in ERC4626InflationVulnerable.withdraw(uint256) (vulnerable/ERC4626InflationVulnerable.sol#33-43):
+	- (ok,None) = msg.sender.call{value: assets}() (vulnerable/ERC4626InflationVulnerable.sol#41)
+Low level call in ReentrancyVulnerable.withdraw() (vulnerable/ReentrancyVulnerable.sol#11-23):
+	- (success,None) = msg.sender.call{value: amount}() (vulnerable/ReentrancyVulnerable.sol#18)
+Low level call in SignatureReplayVulnerable.withdrawWithSignature(address,uint256,bytes32,bytes) (vulnerable/SignatureReplayVulnerable.sol#19-37):
+	- (success,None) = address(_user).call{value: _amount}() (vulnerable/SignatureReplayVulnerable.sol#34)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
+INFO:Detectors:
+Detector: naming-convention
+Parameter AccessControlVulnerable.setSecretValue(uint256)._value (vulnerable/AccessControlVulnerable.sol#14) is not in mixedCase
+Parameter DelegateCallVulnerable.execute(address,bytes)._implementation (vulnerable/DelegateCallVulnerable.sol#15) is not in mixedCase
+Parameter DelegateCallVulnerable.execute(address,bytes)._data (vulnerable/DelegateCallVulnerable.sol#15) is not in mixedCase
+Parameter OracleManipulationVulnerable.updatePrice(uint256)._newPrice (vulnerable/OracleManipulationVulnerable.sol#13) is not in mixedCase
+Parameter SignatureReplayVulnerable.withdrawWithSignature(address,uint256,bytes32,bytes)._user (vulnerable/SignatureReplayVulnerable.sol#20) is not in mixedCase
+Parameter SignatureReplayVulnerable.withdrawWithSignature(address,uint256,bytes32,bytes)._amount (vulnerable/SignatureReplayVulnerable.sol#21) is not in mixedCase
+Parameter SignatureReplayVulnerable.withdrawWithSignature(address,uint256,bytes32,bytes)._messageHash (vulnerable/SignatureReplayVulnerable.sol#22) is not in mixedCase
+Parameter SignatureReplayVulnerable.withdrawWithSignature(address,uint256,bytes32,bytes)._signature (vulnerable/SignatureReplayVulnerable.sol#23) is not in mixedCase
+Parameter SignatureReplayVulnerable.recoverSigner(bytes32,bytes)._messageHash (vulnerable/SignatureReplayVulnerable.sol#40) is not in mixedCase
+Parameter SignatureReplayVulnerable.recoverSigner(bytes32,bytes)._signature (vulnerable/SignatureReplayVulnerable.sol#41) is not in mixedCase
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#conformance-to-solidity-naming-conventions
+INFO:Detectors:
+Detector: immutable-states
+AccessControlVulnerable.owner (vulnerable/AccessControlVulnerable.sol#5) should be immutable 
+DelegateCallVulnerable.owner (vulnerable/DelegateCallVulnerable.sol#5) should be immutable 
+SignatureReplayVulnerable.signer (vulnerable/SignatureReplayVulnerable.sol#5) should be immutable 
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#state-variables-that-could-be-declared-immutable
+INFO:Slither:vulnerable/ analyzed (8 contracts with 102 detectors), 29 result(s) found
