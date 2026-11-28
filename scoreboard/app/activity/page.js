@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { CHALLENGES } from "../challenges";
 import Shell from "../components/Shell";
@@ -109,6 +110,9 @@ function revealAnswer(string memory answer, bytes32 secret) external {
 };
 
 export default function ActivityPage() {
+  const router = useRouter();
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [playerName, setPlayerName] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [difficultyFilter, setDifficultyFilter] = useState("All");
   const [solvedIds, setSolvedIds] = useState([]);
@@ -119,13 +123,30 @@ export default function ActivityPage() {
   const [codeTab, setCodeTab] = useState("vulnerable");
 
   useEffect(() => {
-    try {
-      const savedSolved = localStorage.getItem("ctf_solved_ids");
-      if (savedSolved) setSolvedIds(JSON.parse(savedSolved));
-    } catch {
-      // Ignore storage errors
-    }
-  }, []);
+    const checkSession = () => {
+      try {
+        const activeUser = localStorage.getItem("ctf_active_user") || "";
+        if (!activeUser) {
+          setIsLoggedIn(false);
+          setPlayerName("");
+          setSolvedIds([]);
+          setStatusMsg({});
+          router.replace("/");
+          return;
+        }
+        setIsLoggedIn(true);
+        setPlayerName(activeUser);
+        const savedSolved = JSON.parse(localStorage.getItem("ctf_solved_ids") || "[]");
+        setSolvedIds(savedSolved);
+      } catch {
+        router.replace("/");
+      }
+    };
+
+    checkSession();
+    window.addEventListener("ctf_auth_changed", checkSession);
+    return () => window.removeEventListener("ctf_auth_changed", checkSession);
+  }, [router]);
 
   const userPoints = CHALLENGES.filter((c) => solvedIds.includes(c.id)).reduce(
     (sum, c) => sum + c.points,
@@ -138,12 +159,24 @@ export default function ActivityPage() {
       const updated = solvedIds.includes(challenge.id)
         ? solvedIds
         : [...solvedIds, challenge.id];
+      const nextPoints = CHALLENGES.filter((c) => updated.includes(c.id)).reduce(
+        (sum, c) => sum + c.points,
+        0
+      );
       setSolvedIds(updated);
+
       try {
         localStorage.setItem("ctf_solved_ids", JSON.stringify(updated));
+        if (playerName) {
+          const rawDb = localStorage.getItem("ctf_accounts_db");
+          const db = rawDb ? JSON.parse(rawDb) : {};
+          db[playerName] = { solvedIds: updated, points: nextPoints };
+          localStorage.setItem("ctf_accounts_db", JSON.stringify(db));
+        }
       } catch {
         // Ignore storage errors
       }
+
       setStatusMsg({
         ...statusMsg,
         [challenge.id]: { ok: true, text: `Flag captured! +${challenge.points} pts` },
@@ -166,10 +199,26 @@ export default function ActivityPage() {
     return matchesDiff && matchesQuery;
   });
 
+  if (!isLoggedIn) {
+    return null;
+  }
+
   return (
-    <Shell solvedCount={solvedIds.length} userPoints={userPoints}>
+    <Shell
+      solvedCount={solvedIds.length}
+      userPoints={userPoints}
+      isLoggedIn={isLoggedIn}
+      playerName={playerName}
+      onAuthChange={(name, loggedIn) => {
+        setPlayerName(name);
+        setIsLoggedIn(loggedIn);
+        if (!loggedIn) {
+          setSolvedIds([]);
+          setStatusMsg({});
+        }
+      }}
+    >
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-10 space-y-8">
-        {/* Top Breadcrumb & Scoreboard Switch Button */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-6">
           <div>
             <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
@@ -195,7 +244,6 @@ export default function ActivityPage() {
           </Link>
         </div>
 
-        {/* Search & Difficulty Filter Bar */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <input
             type="text"
@@ -222,7 +270,6 @@ export default function ActivityPage() {
           </div>
         </div>
 
-        {/* 8 Challenge Cards */}
         <div className="grid md:grid-cols-2 gap-6">
           {filteredChallenges.map((ch) => {
             const isSolved = solvedIds.includes(ch.id);
@@ -282,7 +329,6 @@ export default function ActivityPage() {
                   )}
                 </div>
 
-                {/* Flag Submission Box */}
                 <div className="mt-5 pt-4 border-t border-slate-800/80">
                   <div className="flex gap-2">
                     <input
@@ -318,7 +364,6 @@ export default function ActivityPage() {
         </div>
       </main>
 
-      {/* Vulnerable vs Fixed Code Inspector Modal */}
       {inspectChallenge && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-[#1d273b] border border-slate-700 rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl">

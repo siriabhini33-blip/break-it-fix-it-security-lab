@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { CHALLENGES } from "../challenges";
 import Shell from "../components/Shell";
@@ -12,19 +13,35 @@ const INITIAL_LEADERBOARD = [
 ];
 
 export default function ScoreboardPage() {
-  const [playerName, setPlayerName] = useState("Junior_Hacker");
+  const router = useRouter();
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [playerName, setPlayerName] = useState("");
   const [solvedIds, setSolvedIds] = useState([]);
 
   useEffect(() => {
-    try {
-      const savedSolved = localStorage.getItem("ctf_solved_ids");
-      const savedName = localStorage.getItem("ctf_player_name");
-      if (savedSolved) setSolvedIds(JSON.parse(savedSolved));
-      if (savedName) setPlayerName(savedName);
-    } catch {
-      // Ignore storage errors
-    }
-  }, []);
+    const checkSession = () => {
+      try {
+        const activeUser = localStorage.getItem("ctf_active_user") || "";
+        if (!activeUser) {
+          setIsLoggedIn(false);
+          setPlayerName("");
+          setSolvedIds([]);
+          router.replace("/");
+          return;
+        }
+        setIsLoggedIn(true);
+        setPlayerName(activeUser);
+        const savedSolved = JSON.parse(localStorage.getItem("ctf_solved_ids") || "[]");
+        setSolvedIds(savedSolved);
+      } catch {
+        router.replace("/");
+      }
+    };
+
+    checkSession();
+    window.addEventListener("ctf_auth_changed", checkSession);
+    return () => window.removeEventListener("ctf_auth_changed", checkSession);
+  }, [router]);
 
   const userPoints = CHALLENGES.filter((c) => solvedIds.includes(c.id)).reduce(
     (sum, c) => sum + c.points,
@@ -42,10 +59,20 @@ export default function ScoreboardPage() {
     setSolvedIds([]);
     try {
       localStorage.setItem("ctf_solved_ids", JSON.stringify([]));
+      if (playerName) {
+        const rawDb = localStorage.getItem("ctf_accounts_db");
+        const db = rawDb ? JSON.parse(rawDb) : {};
+        db[playerName] = { solvedIds: [], points: 0 };
+        localStorage.setItem("ctf_accounts_db", JSON.stringify(db));
+      }
     } catch {
       // Ignore storage errors
     }
   };
+
+  if (!isLoggedIn) {
+    return null;
+  }
 
   const leaderboard = [
     ...INITIAL_LEADERBOARD,
@@ -62,10 +89,15 @@ export default function ScoreboardPage() {
     <Shell
       solvedCount={solvedIds.length}
       userPoints={userPoints}
-      onNameChange={(newName) => setPlayerName(newName)}
+      isLoggedIn={isLoggedIn}
+      playerName={playerName}
+      onAuthChange={(name, loggedIn) => {
+        setPlayerName(name);
+        setIsLoggedIn(loggedIn);
+        if (!loggedIn) setSolvedIds([]);
+      }}
     >
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-10 space-y-10">
-        {/* Top Header & Back to Activity CTA */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-6">
           <div>
             <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
@@ -101,7 +133,6 @@ export default function ScoreboardPage() {
           </div>
         </div>
 
-        {/* Summary Stat Cards */}
         <div className="grid sm:grid-cols-3 gap-6">
           <div className="bg-[#1d273b] border border-slate-800 rounded-xl p-5">
             <div className="text-xs font-mono text-slate-400">ACTIVE HANDLE</div>
@@ -135,7 +166,6 @@ export default function ScoreboardPage() {
           </div>
         </div>
 
-        {/* Leaderboard Table */}
         <section className="bg-[#1d273b] border border-slate-800 rounded-2xl p-6 sm:p-8">
           <h2 className="text-xl font-bold mb-4">Standings</h2>
           <div className="overflow-x-auto">
@@ -179,7 +209,6 @@ export default function ScoreboardPage() {
           </div>
         </section>
 
-        {/* Per-Challenge Status Matrix */}
         <section className="bg-[#1d273b] border border-slate-800 rounded-2xl p-6 sm:p-8">
           <h2 className="text-xl font-bold mb-4">Your Challenge Checklist</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
