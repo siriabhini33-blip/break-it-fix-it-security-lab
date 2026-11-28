@@ -9,7 +9,7 @@ export default function LandingPage() {
   const router = useRouter();
   const [activeUser, setActiveUser] = useState(null);
   const [solvedIds, setSolvedIds] = useState([]);
-  const [promptDestination, setPromptDestination] = useState(null);
+  const [authRequest, setAuthRequest] = useState(null);
 
   const syncSession = () => {
     try {
@@ -38,12 +38,15 @@ export default function LandingPage() {
     0
   );
 
-  const handleProtectedNav = (targetPath) => {
+  const handleActionClick = (mode) => {
     if (activeUser) {
-      router.push(targetPath);
-    } else {
-      setPromptDestination(targetPath);
+      router.push(mode === "login" ? "/scoreboard" : "/activity");
+      return;
     }
+    setAuthRequest({
+      mode,
+      redirectTo: mode === "login" ? "/scoreboard" : "/activity",
+    });
   };
 
   return (
@@ -51,8 +54,8 @@ export default function LandingPage() {
       solvedCount={solvedIds.length}
       userPoints={userPoints}
       onAuthChange={syncSession}
-      externalAuthModal={promptDestination}
-      onCloseExternalModal={() => setPromptDestination(null)}
+      authRequest={authRequest}
+      onClearAuthRequest={() => setAuthRequest(null)}
     >
       {/* ================= HERO SECTION ================= */}
       <section className="relative overflow-hidden bg-gradient-to-b from-[#161e2d] via-[#182234] to-[#131a27]">
@@ -79,34 +82,34 @@ export default function LandingPage() {
             </div>
 
             <p className="text-slate-300 text-base sm:text-lg max-w-xl">
-              Hands-on Solidity exploit &amp; remediation training through real-world DeFi &amp; EVM vulnerability scenarios. Sign in to enter the practice arena or view live rankings.
+              Hands-on Solidity exploit &amp; remediation training through real-world DeFi &amp; EVM vulnerability scenarios. Log in to resume saved progress or sign in to create a new account.
             </p>
 
-            {/* TWO MAIN BUTTONS: ACTIVITY PAGE & SCOREBOARD PAGE */}
+            {/* TWO MAIN LANDING BUTTONS: LOG IN (RESUME) & SIGN IN (NEW USER) */}
             <div className="flex flex-wrap items-center gap-4 pt-2">
               <button
-                onClick={() => handleProtectedNav("/activity")}
-                className="bg-[#a3ea2a] hover:bg-[#b5f542] text-[#161e2d] font-extrabold px-6 py-3.5 rounded-md text-sm sm:text-base flex items-center gap-2 transition shadow-lg shadow-[#a3ea2a]/15"
+                onClick={() => handleActionClick("login")}
+                className="bg-white hover:bg-slate-100 text-[#161e2d] font-extrabold px-6 py-3.5 rounded-md text-sm sm:text-base flex items-center gap-2 transition shadow-lg"
               >
-                <span>Go to Activity Arena</span>
+                <span>Log In</span>
                 <span>→</span>
               </button>
 
               <button
-                onClick={() => handleProtectedNav("/scoreboard")}
-                className="bg-white hover:bg-slate-100 text-[#161e2d] font-extrabold px-6 py-3.5 rounded-md text-sm sm:text-base flex items-center gap-2 transition shadow-lg"
+                onClick={() => handleActionClick("signup")}
+                className="bg-[#a3ea2a] hover:bg-[#b5f542] text-[#161e2d] font-extrabold px-6 py-3.5 rounded-md text-sm sm:text-base flex items-center gap-2 transition shadow-lg shadow-[#a3ea2a]/15"
               >
-                <span>View Live Scoreboard</span>
+                <span>Sign In</span>
                 <span>→</span>
               </button>
             </div>
 
             <div className="flex flex-wrap items-center gap-6 pt-1 text-sm text-slate-300">
               <span className="flex items-center gap-2">
-                <span className="text-[#a3ea2a] font-bold">✓</span> 8 Foundry PoC exploits
+                <span className="text-[#a3ea2a] font-bold">✓</span> Resume saved progress with Log In
               </span>
               <span className="flex items-center gap-2">
-                <span className="text-[#a3ea2a] font-bold">✓</span> Patched contracts &amp; Slither audits
+                <span className="text-[#a3ea2a] font-bold">✓</span> Start fresh with Sign In
               </span>
             </div>
           </div>
@@ -140,7 +143,9 @@ export default function LandingPage() {
               <div className="bg-[#141c2b] rounded-xl p-3.5 border border-slate-800 flex items-center justify-between">
                 <div>
                   <div className="text-[11px] text-slate-400">
-                    {activeUser ? `Signed in as @${activeUser}` : "Guest Session (Locked)"}
+                    {activeUser
+                      ? `Signed in as @${activeUser}`
+                      : "Logged Out • Home View Only"}
                   </div>
                   <div className="text-sm font-bold text-white">
                     {solvedIds.length} / 8 Challenges Solved
@@ -234,7 +239,8 @@ export default function LandingPage() {
             </span>
             <h2 className="text-lg font-bold mt-2">Verify Hardened Defenses</h2>
             <p className="text-sm text-slate-400 mt-2 leading-relaxed">
-              Compare patched code side-by-side—applying CEI, <code className="text-slate-200">nonReentrant</code>, domain nonces, Commit-Reveal, and virtual share offsets.
+              Compare patched code side-by-side—applying CEI,{" "}
+              <code className="text-slate-200">nonReentrant</code>, domain nonces, Commit-Reveal, and virtual share offsets.
             </p>
           </div>
 
@@ -244,7 +250,7 @@ export default function LandingPage() {
             </span>
             <h2 className="text-lg font-bold mt-2">Submit Flags &amp; Climb Ranks</h2>
             <p className="text-sm text-slate-400 mt-2 leading-relaxed">
-              Sign in with your player handle to unlock the Activity Arena and track your saved progress on the live Scoreboard.
+              Create an account with Sign In to tackle challenges in the Activity Arena, or click Log In anytime to resume where you left off.
             </p>
           </div>
         </div>
