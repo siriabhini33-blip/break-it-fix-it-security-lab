@@ -7,29 +7,30 @@ import Shell from "./components/Shell";
 
 export default function LandingPage() {
   const router = useRouter();
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [playerName, setPlayerName] = useState("");
+  const [activeUser, setActiveUser] = useState(null);
   const [solvedIds, setSolvedIds] = useState([]);
-  const [promptAuthModal, setPromptAuthModal] = useState(false);
+  const [promptDestination, setPromptDestination] = useState(null);
 
-  const syncState = () => {
+  const syncSession = () => {
     try {
-      const activeUser = localStorage.getItem("ctf_active_user") || "";
-      const savedSolved = JSON.parse(localStorage.getItem("ctf_solved_ids") || "[]");
-      setPlayerName(activeUser);
-      setIsLoggedIn(Boolean(activeUser));
-      setSolvedIds(activeUser ? savedSolved : []);
+      const current = localStorage.getItem("ctf_active_user");
+      const usersMap = JSON.parse(localStorage.getItem("ctf_users") || "{}");
+      setActiveUser(current || null);
+      if (current && usersMap[current]) {
+        setSolvedIds(usersMap[current].solvedIds || []);
+      } else {
+        setSolvedIds([]);
+      }
     } catch {
-      setPlayerName("");
-      setIsLoggedIn(false);
+      setActiveUser(null);
       setSolvedIds([]);
     }
   };
 
   useEffect(() => {
-    syncState();
-    window.addEventListener("ctf_auth_changed", syncState);
-    return () => window.removeEventListener("ctf_auth_changed", syncState);
+    syncSession();
+    window.addEventListener("ctf_auth_updated", syncSession);
+    return () => window.removeEventListener("ctf_auth_updated", syncSession);
   }, []);
 
   const userPoints = CHALLENGES.filter((c) => solvedIds.includes(c.id)).reduce(
@@ -38,27 +39,22 @@ export default function LandingPage() {
   );
 
   const handleProtectedNav = (targetPath) => {
-    if (!isLoggedIn) {
-      setPromptAuthModal(true);
-      return;
+    if (activeUser) {
+      router.push(targetPath);
+    } else {
+      setPromptDestination(targetPath);
     }
-    router.push(targetPath);
   };
 
   return (
     <Shell
       solvedCount={solvedIds.length}
       userPoints={userPoints}
-      isLoggedIn={isLoggedIn}
-      playerName={playerName}
-      onAuthChange={(name, loggedIn) => {
-        setPlayerName(name);
-        setIsLoggedIn(loggedIn);
-        if (!loggedIn) setSolvedIds([]);
-      }}
-      forceAuthModal={promptAuthModal}
-      onCloseAuthModal={() => setPromptAuthModal(false)}
+      onAuthChange={syncSession}
+      externalAuthModal={promptDestination}
+      onCloseExternalModal={() => setPromptDestination(null)}
     >
+      {/* ================= HERO SECTION ================= */}
       <section className="relative overflow-hidden bg-gradient-to-b from-[#161e2d] via-[#182234] to-[#131a27]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-14 pb-24 md:pt-20 md:pb-28 grid lg:grid-cols-12 gap-12 items-center relative z-10">
           <div className="lg:col-span-7 space-y-6">
@@ -79,46 +75,30 @@ export default function LandingPage() {
                   C4
                 </span>
               </div>
-              <span>
-                {isLoggedIn
-                  ? `Signed in as @${playerName} — ready to enter the lab`
-                  : "Sign in or create an account to unlock Activity Arena & Scoreboard"}
-              </span>
+              <span>Built for campus auditors &amp; Web3 security researchers</span>
             </div>
 
             <p className="text-slate-300 text-base sm:text-lg max-w-xl">
-              Hands-on Solidity exploit &amp; remediation training through real-world DeFi &amp; EVM vulnerability scenarios. Sign in to access the practice arena and live scoreboard.
+              Hands-on Solidity exploit &amp; remediation training through real-world DeFi &amp; EVM vulnerability scenarios. Sign in to enter the practice arena or view live rankings.
             </p>
 
-            {/* Two Primary Buttons */}
+            {/* TWO MAIN BUTTONS: ACTIVITY PAGE & SCOREBOARD PAGE */}
             <div className="flex flex-wrap items-center gap-4 pt-2">
-              {!isLoggedIn ? (
-                <button
-                  onClick={() => setPromptAuthModal(true)}
-                  className="bg-[#a3ea2a] hover:bg-[#b5f542] text-[#161e2d] font-extrabold px-6 py-3.5 rounded-md text-sm sm:text-base flex items-center gap-2 transition shadow-lg shadow-[#a3ea2a]/15"
-                >
-                  <span>Sign In / Create Account to Start</span>
-                  <span>→</span>
-                </button>
-              ) : (
-                <>
-                  <button
-                    onClick={() => handleProtectedNav("/activity")}
-                    className="bg-[#a3ea2a] hover:bg-[#b5f542] text-[#161e2d] font-extrabold px-6 py-3.5 rounded-md text-sm sm:text-base flex items-center gap-2 transition shadow-lg shadow-[#a3ea2a]/15"
-                  >
-                    <span>Go to Activity Arena</span>
-                    <span>→</span>
-                  </button>
+              <button
+                onClick={() => handleProtectedNav("/activity")}
+                className="bg-[#a3ea2a] hover:bg-[#b5f542] text-[#161e2d] font-extrabold px-6 py-3.5 rounded-md text-sm sm:text-base flex items-center gap-2 transition shadow-lg shadow-[#a3ea2a]/15"
+              >
+                <span>Go to Activity Arena</span>
+                <span>→</span>
+              </button>
 
-                  <button
-                    onClick={() => handleProtectedNav("/scoreboard")}
-                    className="bg-white hover:bg-slate-100 text-[#161e2d] font-extrabold px-6 py-3.5 rounded-md text-sm sm:text-base flex items-center gap-2 transition shadow-lg"
-                  >
-                    <span>View Live Scoreboard</span>
-                    <span>→</span>
-                  </button>
-                </>
-              )}
+              <button
+                onClick={() => handleProtectedNav("/scoreboard")}
+                className="bg-white hover:bg-slate-100 text-[#161e2d] font-extrabold px-6 py-3.5 rounded-md text-sm sm:text-base flex items-center gap-2 transition shadow-lg"
+              >
+                <span>View Live Scoreboard</span>
+                <span>→</span>
+              </button>
             </div>
 
             <div className="flex flex-wrap items-center gap-6 pt-1 text-sm text-slate-300">
@@ -131,6 +111,7 @@ export default function LandingPage() {
             </div>
           </div>
 
+          {/* Right Terminal Card */}
           <div className="lg:col-span-5 relative flex items-center justify-center">
             <div className="w-full bg-[#1d273b] border border-slate-700/80 rounded-2xl p-6 shadow-2xl space-y-4">
               <div className="flex items-center justify-between border-b border-slate-700/80 pb-3">
@@ -159,17 +140,15 @@ export default function LandingPage() {
               <div className="bg-[#141c2b] rounded-xl p-3.5 border border-slate-800 flex items-center justify-between">
                 <div>
                   <div className="text-[11px] text-slate-400">
-                    {isLoggedIn ? `@${playerName} Session` : "Guest Mode"}
+                    {activeUser ? `Signed in as @${activeUser}` : "Guest Session (Locked)"}
                   </div>
                   <div className="text-sm font-bold text-white">
-                    {isLoggedIn
-                      ? `${solvedIds.length} / 8 Challenges Solved`
-                      : "Sign in to start a fresh session"}
+                    {solvedIds.length} / 8 Challenges Solved
                   </div>
                 </div>
                 <div className="text-right">
                   <div className="text-lg font-extrabold text-[#a3ea2a]">
-                    {isLoggedIn ? `${userPoints} pts` : "Locked"}
+                    {userPoints} pts
                   </div>
                 </div>
               </div>
@@ -177,6 +156,7 @@ export default function LandingPage() {
           </div>
         </div>
 
+        {/* Wave Divider */}
         <svg
           className="w-full h-16 sm:h-24 text-sky-400/20 pointer-events-none block"
           viewBox="0 0 1440 120"
@@ -196,6 +176,7 @@ export default function LandingPage() {
           />
         </svg>
 
+        {/* Bottom 4-Column Stats Bar */}
         <div className="bg-[#1b2436] border-y border-slate-800">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-7 grid grid-cols-2 lg:grid-cols-4 gap-6 text-center">
             <div>
@@ -234,6 +215,7 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* ================= 3-STEP LEARNING PATHWAY ================= */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
         <div className="grid md:grid-cols-3 gap-6">
           <div className="bg-[#1d273b] border border-slate-800 rounded-xl p-6">
@@ -242,7 +224,7 @@ export default function LandingPage() {
             </span>
             <h2 className="text-lg font-bold mt-2">Exploit Vulnerable Solidity</h2>
             <p className="text-sm text-slate-400 mt-2 leading-relaxed">
-              Study 8 vulnerable contracts in <code className="text-slate-200">contracts/vulnerable/</code> and run adversarial attack contracts in Foundry to drain vaults, hijack storage, and manipulate prices.
+              Study 8 vulnerable contracts and run adversarial attack contracts in Foundry to drain vaults, hijack storage, and manipulate prices.
             </p>
           </div>
 
@@ -252,7 +234,7 @@ export default function LandingPage() {
             </span>
             <h2 className="text-lg font-bold mt-2">Verify Hardened Defenses</h2>
             <p className="text-sm text-slate-400 mt-2 leading-relaxed">
-              Inspect <code className="text-slate-200">contracts/fixed/</code> to compare patched code side-by-side—applying CEI, <code className="text-slate-200">nonReentrant</code>, domain nonces, Commit-Reveal, and virtual share offsets.
+              Compare patched code side-by-side—applying CEI, <code className="text-slate-200">nonReentrant</code>, domain nonces, Commit-Reveal, and virtual share offsets.
             </p>
           </div>
 
@@ -262,7 +244,7 @@ export default function LandingPage() {
             </span>
             <h2 className="text-lg font-bold mt-2">Submit Flags &amp; Climb Ranks</h2>
             <p className="text-sm text-slate-400 mt-2 leading-relaxed">
-              Sign in or create a player account to unlock the Activity Arena and Campus CTF Scoreboard with saved player records.
+              Sign in with your player handle to unlock the Activity Arena and track your saved progress on the live Scoreboard.
             </p>
           </div>
         </div>

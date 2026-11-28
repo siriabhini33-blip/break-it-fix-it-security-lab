@@ -14,89 +14,68 @@ const INITIAL_LEADERBOARD = [
 
 export default function ScoreboardPage() {
   const router = useRouter();
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [playerName, setPlayerName] = useState("");
+  const [activeUser, setActiveUser] = useState(null);
+  const [checkedAuth, setCheckedAuth] = useState(false);
   const [solvedIds, setSolvedIds] = useState([]);
+  const [allUsersLeaderboard, setAllUsersLeaderboard] = useState([]);
 
-  useEffect(() => {
-    const checkSession = () => {
-      try {
-        const activeUser = localStorage.getItem("ctf_active_user") || "";
-        if (!activeUser) {
-          setIsLoggedIn(false);
-          setPlayerName("");
-          setSolvedIds([]);
-          router.replace("/");
-          return;
-        }
-        setIsLoggedIn(true);
-        setPlayerName(activeUser);
-        const savedSolved = JSON.parse(localStorage.getItem("ctf_solved_ids") || "[]");
-        setSolvedIds(savedSolved);
-      } catch {
-        router.replace("/");
-      }
-    };
+  const getBadge = (count) =>
+    count === 8 ? "Lead Auditor" : count >= 4 ? "Exploit Hunter" : "Cadet";
 
-    checkSession();
-    window.addEventListener("ctf_auth_changed", checkSession);
-    return () => window.removeEventListener("ctf_auth_changed", checkSession);
-  }, [router]);
+  const calcPoints = (ids) =>
+    CHALLENGES.filter((c) => ids.includes(c.id)).reduce((sum, c) => sum + c.points, 0);
 
-  const userPoints = CHALLENGES.filter((c) => solvedIds.includes(c.id)).reduce(
-    (sum, c) => sum + c.points,
-    0
-  );
-
-  const userBadge =
-    solvedIds.length === 8
-      ? "Lead Auditor"
-      : solvedIds.length >= 4
-      ? "Exploit Hunter"
-      : "Cadet";
-
-  const resetProgress = () => {
-    setSolvedIds([]);
+  const syncScoreboard = () => {
     try {
-      localStorage.setItem("ctf_solved_ids", JSON.stringify([]));
-      if (playerName) {
-        const rawDb = localStorage.getItem("ctf_accounts_db");
-        const db = rawDb ? JSON.parse(rawDb) : {};
-        db[playerName] = { solvedIds: [], points: 0 };
-        localStorage.setItem("ctf_accounts_db", JSON.stringify(db));
+      const current = localStorage.getItem("ctf_active_user");
+      if (!current) {
+        setActiveUser(null);
+        setSolvedIds([]);
+        setCheckedAuth(true);
+        router.replace("/");
+        return;
       }
+
+      const usersMap = JSON.parse(localStorage.getItem("ctf_users") || "{}");
+      setActiveUser(current);
+      setSolvedIds(usersMap[current]?.solvedIds || []);
+
+      const savedEntries = Object.entries(usersMap).map(([username, data]) => {
+        const ids = data?.solvedIds || [];
+        return {
+          name: username === current ? `${username} (You)` : username,
+          solved: ids.length,
+          points: calcPoints(ids),
+          badge: getBadge(ids.length),
+          isCurrentUser: username === current,
+        };
+      });
+
+      const merged = [...INITIAL_LEADERBOARD, ...savedEntries].sort(
+        (a, b) => b.points - a.points
+      );
+      setAllUsersLeaderboard(merged);
+      setCheckedAuth(true);
     } catch {
-      // Ignore storage errors
+      router.replace("/");
     }
   };
 
-  if (!isLoggedIn) {
+  useEffect(() => {
+    syncScoreboard();
+    window.addEventListener("ctf_auth_updated", syncScoreboard);
+    return () => window.removeEventListener("ctf_auth_updated", syncScoreboard);
+  }, []);
+
+  if (!checkedAuth || !activeUser) {
     return null;
   }
 
-  const leaderboard = [
-    ...INITIAL_LEADERBOARD,
-    {
-      name: `${playerName} (You)`,
-      solved: solvedIds.length,
-      points: userPoints,
-      badge: userBadge,
-      isCurrentUser: true,
-    },
-  ].sort((a, b) => b.points - a.points);
+  const userPoints = calcPoints(solvedIds);
+  const userBadge = getBadge(solvedIds.length);
 
   return (
-    <Shell
-      solvedCount={solvedIds.length}
-      userPoints={userPoints}
-      isLoggedIn={isLoggedIn}
-      playerName={playerName}
-      onAuthChange={(name, loggedIn) => {
-        setPlayerName(name);
-        setIsLoggedIn(loggedIn);
-        if (!loggedIn) setSolvedIds([]);
-      }}
-    >
+    <Shell solvedCount={solvedIds.length} userPoints={userPoints} onAuthChange={syncScoreboard}>
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-10 space-y-10">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-6">
           <div>
@@ -111,33 +90,24 @@ export default function ScoreboardPage() {
               Campus CTF Live Scoreboard
             </h1>
             <p className="text-sm text-slate-400 mt-1">
-              Real-time rankings synced from your Activity Arena flag submissions.
+              All registered players and their saved scores appear below.
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
-            {solvedIds.length > 0 && (
-              <button
-                onClick={resetProgress}
-                className="text-xs text-rose-400 hover:underline px-2"
-              >
-                Reset Progress
-              </button>
-            )}
-            <Link
-              href="/activity"
-              className="bg-[#a3ea2a] hover:bg-[#b5f542] text-[#161e2d] font-bold px-4 py-2.5 rounded-md text-xs sm:text-sm transition"
-            >
-              ← Back to Activity Arena
-            </Link>
-          </div>
+          <Link
+            href="/activity"
+            className="bg-[#a3ea2a] hover:bg-[#b5f542] text-[#161e2d] font-bold px-4 py-2.5 rounded-md text-xs sm:text-sm transition self-start sm:self-auto"
+          >
+            ← Back to Activity Arena
+          </Link>
         </div>
 
+        {/* Summary Stat Cards */}
         <div className="grid sm:grid-cols-3 gap-6">
           <div className="bg-[#1d273b] border border-slate-800 rounded-xl p-5">
             <div className="text-xs font-mono text-slate-400">ACTIVE HANDLE</div>
             <div className="text-2xl font-extrabold text-white mt-1">
-              @{playerName}
+              @{activeUser}
             </div>
             <div className="text-xs text-[#a3ea2a] mt-1">Badge: {userBadge}</div>
           </div>
@@ -148,7 +118,7 @@ export default function ScoreboardPage() {
               {userPoints} / 1700 PTS
             </div>
             <div className="text-xs text-slate-400 mt-1">
-              Across 8 EVM vulnerability rooms
+              Saved to @{activeUser}
             </div>
           </div>
 
@@ -166,6 +136,7 @@ export default function ScoreboardPage() {
           </div>
         </div>
 
+        {/* Leaderboard Table */}
         <section className="bg-[#1d273b] border border-slate-800 rounded-2xl p-6 sm:p-8">
           <h2 className="text-xl font-bold mb-4">Standings</h2>
           <div className="overflow-x-auto">
@@ -180,7 +151,7 @@ export default function ScoreboardPage() {
                 </tr>
               </thead>
               <tbody>
-                {leaderboard.map((entry, idx) => (
+                {allUsersLeaderboard.map((entry, idx) => (
                   <tr
                     key={idx}
                     className={`border-b border-slate-800/60 ${
@@ -209,6 +180,7 @@ export default function ScoreboardPage() {
           </div>
         </section>
 
+        {/* Per-Challenge Status Matrix */}
         <section className="bg-[#1d273b] border border-slate-800 rounded-2xl p-6 sm:p-8">
           <h2 className="text-xl font-bold mb-4">Your Challenge Checklist</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">

@@ -8,108 +8,91 @@ export default function Shell({
   children,
   solvedCount = 0,
   userPoints = 0,
-  isLoggedIn = false,
-  playerName = "",
   onAuthChange,
-  forceAuthModal = false,
-  onCloseAuthModal,
+  externalAuthModal = null,
+  onCloseExternalModal,
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [activeUser, setActiveUser] = useState(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authMode, setAuthMode] = useState("login"); // "login" | "create"
-  const [handleInput, setHandleInput] = useState("");
-  const [authError, setAuthError] = useState("");
+  const [authInput, setAuthInput] = useState("");
+  const [redirectTarget, setRedirectTarget] = useState(null);
+  const [savedAccounts, setSavedAccounts] = useState([]);
+
+  const loadAccounts = () => {
+    try {
+      const current = localStorage.getItem("ctf_active_user");
+      const usersMap = JSON.parse(localStorage.getItem("ctf_users") || "{}");
+      setActiveUser(current || null);
+      setSavedAccounts(Object.keys(usersMap));
+    } catch {
+      setActiveUser(null);
+      setSavedAccounts([]);
+    }
+  };
 
   useEffect(() => {
-    if (forceAuthModal) {
+    loadAccounts();
+    window.addEventListener("ctf_auth_updated", loadAccounts);
+    return () => window.removeEventListener("ctf_auth_updated", loadAccounts);
+  }, []);
+
+  useEffect(() => {
+    if (externalAuthModal) {
+      setRedirectTarget(externalAuthModal);
+      setAuthInput("");
       setAuthModalOpen(true);
+      if (onCloseExternalModal) onCloseExternalModal();
     }
-  }, [forceAuthModal]);
+  }, [externalAuthModal, onCloseExternalModal]);
 
-  const openModal = (mode) => {
-    setAuthMode(mode);
-    setHandleInput("");
-    setAuthError("");
-    setAuthModalOpen(true);
-  };
-
-  const closeModal = () => {
-    setAuthModalOpen(false);
-    setAuthError("");
-    if (onCloseAuthModal) onCloseAuthModal();
-  };
-
-  const handleAuthSubmit = (e) => {
+  const handleSignInSubmit = (e) => {
     e.preventDefault();
-    const cleanHandle = handleInput.trim();
-    if (!cleanHandle) {
-      setAuthError("Please enter a player or team handle.");
-      return;
-    }
+    const cleanName = authInput.trim();
+    if (!cleanName) return;
 
     try {
-      const rawDb = localStorage.getItem("ctf_accounts_db");
-      const db = rawDb ? JSON.parse(rawDb) : {};
-
-      if (authMode === "create" && db[cleanHandle]) {
-        setAuthError(`Handle "${cleanHandle}" already exists. Use Sign In or pick a new handle.`);
-        return;
+      const usersMap = JSON.parse(localStorage.getItem("ctf_users") || "{}");
+      if (!usersMap[cleanName]) {
+        usersMap[cleanName] = { solvedIds: [] };
       }
-
-      // Create account entry if new; active session starts with fresh uncompleted challenges
-      if (!db[cleanHandle]) {
-        db[cleanHandle] = { solvedIds: [], points: 0 };
-        localStorage.setItem("ctf_accounts_db", JSON.stringify(db));
-      }
-
-      localStorage.setItem("ctf_active_user", cleanHandle);
-      localStorage.setItem("ctf_solved_ids", JSON.stringify([]));
-      window.dispatchEvent(new Event("ctf_auth_changed"));
+      localStorage.setItem("ctf_users", JSON.stringify(usersMap));
+      localStorage.setItem("ctf_active_user", cleanName);
     } catch {
       // Ignore storage errors
     }
 
-    if (onAuthChange) onAuthChange(cleanHandle, true);
-    closeModal();
+    setActiveUser(cleanName);
+    setAuthModalOpen(false);
+    window.dispatchEvent(new Event("ctf_auth_updated"));
+    if (onAuthChange) onAuthChange(cleanName);
+
+    if (redirectTarget) {
+      const target = redirectTarget;
+      setRedirectTarget(null);
+      router.push(target);
+    }
   };
 
   const handleLogout = () => {
     try {
-      // Save current player's solved challenges into their account record before logging out
-      if (playerName) {
-        const rawDb = localStorage.getItem("ctf_accounts_db");
-        const db = rawDb ? JSON.parse(rawDb) : {};
-        const currentSolved = JSON.parse(localStorage.getItem("ctf_solved_ids") || "[]");
-        db[playerName] = {
-          solvedIds: currentSolved,
-          points: userPoints,
-        };
-        localStorage.setItem("ctf_accounts_db", JSON.stringify(db));
-      }
-
       localStorage.removeItem("ctf_active_user");
-      localStorage.removeItem("ctf_solved_ids");
-      window.dispatchEvent(new Event("ctf_auth_changed"));
     } catch {
       // Ignore storage errors
     }
-
-    if (onAuthChange) onAuthChange("", false);
-    if (pathname !== "/") {
-      router.replace("/");
-    }
+    setActiveUser(null);
+    window.dispatchEvent(new Event("ctf_auth_updated"));
+    if (onAuthChange) onAuthChange(null);
+    router.push("/");
   };
 
   return (
-    <div
-      id="top"
-      className="min-h-screen flex flex-col bg-[#161e2d] text-white selection:bg-[#a3ea2a] selection:text-[#161e2d]"
-    >
+    <div id="top" className="min-h-screen flex flex-col bg-[#161e2d] text-white selection:bg-[#a3ea2a] selection:text-[#161e2d]">
       {/* ================= TOP HEADER ================= */}
       <header className="sticky top-0 z-50 bg-[#161e2d]/95 backdrop-blur border-b border-slate-800/90">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-4">
-          {/* Brand Logo -> Home Page */}
+          {/* Brand Logo -> Home */}
           <Link href="/" className="flex items-center gap-3 shrink-0">
             <div className="h-10 w-10 rounded-xl bg-[#1f293d] border border-slate-700 flex items-center justify-center">
               <span className="font-mono text-xs font-extrabold text-[#a3ea2a] leading-none text-center">
@@ -126,7 +109,7 @@ export default function Shell({
             </div>
           </Link>
 
-          {/* Navigation: Only Home & GitHub when logged out; full tabs when signed in */}
+          {/* Navigation Links: Only Home is shown when logged out */}
           <nav className="hidden md:flex items-center gap-7 text-xs font-medium">
             <Link
               href="/"
@@ -140,14 +123,12 @@ export default function Shell({
               <span>Home</span>
             </Link>
 
-            {isLoggedIn && (
+            {activeUser && (
               <>
                 <Link
                   href="/activity"
                   className={`flex flex-col items-center gap-1 transition ${
-                    pathname === "/activity"
-                      ? "text-[#a3ea2a]"
-                      : "text-slate-300 hover:text-[#a3ea2a]"
+                    pathname === "/activity" ? "text-[#a3ea2a]" : "text-slate-300 hover:text-[#a3ea2a]"
                   }`}
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
@@ -159,9 +140,7 @@ export default function Shell({
                 <Link
                   href="/scoreboard"
                   className={`flex flex-col items-center gap-1 transition ${
-                    pathname === "/scoreboard"
-                      ? "text-[#a3ea2a]"
-                      : "text-slate-300 hover:text-[#a3ea2a]"
+                    pathname === "/scoreboard" ? "text-[#a3ea2a]" : "text-slate-300 hover:text-[#a3ea2a]"
                   }`}
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
@@ -171,41 +150,14 @@ export default function Shell({
                 </Link>
               </>
             )}
-
-            <a
-              href="https://github.com/siriabhini33-blip/break-it-fix-it-security-lab"
-              target="_blank"
-              rel="noreferrer"
-              className="flex flex-col items-center gap-1 text-slate-300 hover:text-[#a3ea2a] transition"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" />
-              </svg>
-              <span>GitHub ↗</span>
-            </a>
           </nav>
 
-          {/* Right Auth Controls */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            {!isLoggedIn ? (
+          {/* Right Account Controls */}
+          <div className="flex items-center gap-2.5">
+            {activeUser ? (
               <>
-                <button
-                  onClick={() => openModal("login")}
-                  className="border border-[#a3ea2a] text-[#a3ea2a] hover:bg-[#a3ea2a]/10 text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-md transition"
-                >
-                  Sign In
-                </button>
-                <button
-                  onClick={() => openModal("create")}
-                  className="bg-[#a3ea2a] hover:bg-[#b5f542] text-[#161e2d] text-xs sm:text-sm font-bold px-4 py-2 rounded-md transition"
-                >
-                  Create Account
-                </button>
-              </>
-            ) : (
-              <>
-                <span className="border border-[#a3ea2a]/60 text-[#a3ea2a] text-xs sm:text-sm font-semibold px-3 py-2 rounded-md">
-                  @{playerName}
+                <span className="border border-[#a3ea2a] text-[#a3ea2a] text-xs sm:text-sm font-semibold px-3 py-2 rounded-md">
+                  @{activeUser}
                 </span>
 
                 <button
@@ -222,103 +174,38 @@ export default function Shell({
                   {userPoints} PTS ({solvedCount}/8)
                 </Link>
               </>
+            ) : (
+              <button
+                onClick={() => {
+                  setRedirectTarget(null);
+                  setAuthInput("");
+                  setAuthModalOpen(true);
+                }}
+                className="bg-[#a3ea2a] hover:bg-[#b5f542] text-[#161e2d] text-xs sm:text-sm font-bold px-4 py-2 rounded-md transition"
+              >
+                Sign In / Create Account
+              </button>
             )}
           </div>
         </div>
       </header>
 
-      {/* Main Page Body */}
+      {/* Page Body */}
       <div className="flex-1 flex flex-col">{children}</div>
 
       {/* ================= FOOTER ================= */}
       <footer className="bg-[#111723] border-t border-slate-800 text-slate-400">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid sm:grid-cols-2 lg:grid-cols-3 gap-8 text-sm">
-          <div className="space-y-3">
-            <div className="flex items-center gap-2.5">
-              <span className="h-8 w-8 rounded-lg bg-[#1d273b] border border-slate-700 flex items-center justify-center font-mono text-xs font-bold text-[#a3ea2a]">
-                0xBF
-              </span>
-              <span className="font-extrabold text-white text-base">
-                BreakFix SecLab
-              </span>
-            </div>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              An open-source Smart Contract Security &amp; Auditing training lab built with Solidity, Foundry, Slither, and Next.js.
-            </p>
-          </div>
-
-          <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-3">
-              Navigation
-            </h3>
-            <ul className="space-y-2 text-xs">
-              <li>
-                <Link href="/" className="hover:text-[#a3ea2a] transition">
-                  Home Overview
-                </Link>
-              </li>
-              {isLoggedIn && (
-                <>
-                  <li>
-                    <Link href="/activity" className="hover:text-[#a3ea2a] transition">
-                      Activity Arena (8 Challenges)
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="/scoreboard" className="hover:text-[#a3ea2a] transition">
-                      Campus CTF Scoreboard
-                    </Link>
-                  </li>
-                </>
-              )}
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-3">
-              Security Reports &amp; Code
-            </h3>
-            <ul className="space-y-2 text-xs">
-              <li>
-                <a
-                  href="https://github.com/siriabhini33-blip/break-it-fix-it-security-lab"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="hover:text-[#a3ea2a] transition"
-                >
-                  GitHub Repository ↗
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://github.com/siriabhini33-blip/break-it-fix-it-security-lab/blob/main/audit-reports/AUDIT_WRITEUP.md"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="hover:text-[#a3ea2a] transition"
-                >
-                  8-Contract Audit Write-Up ↗
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://github.com/siriabhini33-blip/break-it-fix-it-security-lab/blob/main/audit-reports/code4rena-puppy-raffle/AUDIT_REPORT.md"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="hover:text-[#a3ea2a] transition"
-                >
-                  Code4rena PuppyRaffle Audit ↗
-                </a>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <div className="border-t border-slate-800/80 py-5 px-4 sm:px-6">
-          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-            <span>
-              © {new Date().getFullYear()} BreakFix SecLab — Smart Contract Security Laboratory
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+          <div className="flex items-center gap-2.5">
+            <span className="h-7 w-7 rounded-lg bg-[#1d273b] border border-slate-700 flex items-center justify-center font-mono text-[11px] font-bold text-[#a3ea2a]">
+              0xBF
             </span>
-            <span>Built with Solidity • Foundry • Slither • Next.js</span>
+            <span className="font-bold text-white">BreakFix SecLab</span>
+            <span className="text-slate-500">• Smart Contract Security &amp; CTF Arena</span>
+          </div>
+
+          <div className="text-slate-500">
+            © {new Date().getFullYear()} BreakFix SecLab • Built with Solidity, Foundry &amp; Next.js
           </div>
         </div>
       </footer>
@@ -329,71 +216,53 @@ export default function Shell({
           <div className="bg-[#1d273b] border border-slate-700 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-extrabold text-white">
-                {authMode === "create" ? "Create New Player Account" : "Sign In to BreakFix"}
+                Sign In or Create Hacker Account
               </h3>
               <button
-                onClick={closeModal}
+                onClick={() => setAuthModalOpen(false)}
                 className="text-slate-400 hover:text-white text-sm"
               >
                 ✕
               </button>
             </div>
-
-            <div className="flex gap-2 bg-[#141c2b] p-1 rounded-lg border border-slate-800">
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode("login");
-                  setAuthError("");
-                }}
-                className={`flex-1 py-1.5 rounded-md text-xs font-bold transition ${
-                  authMode === "login"
-                    ? "bg-[#a3ea2a] text-[#161e2d]"
-                    : "text-slate-300 hover:text-white"
-                }`}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode("create");
-                  setAuthError("");
-                }}
-                className={`flex-1 py-1.5 rounded-md text-xs font-bold transition ${
-                  authMode === "create"
-                    ? "bg-[#a3ea2a] text-[#161e2d]"
-                    : "text-slate-300 hover:text-white"
-                }`}
-              >
-                Create Account
-              </button>
-            </div>
-
             <p className="text-xs text-slate-300">
-              {authMode === "create"
-                ? "Create a new player handle. Your session starts with fresh challenges and saves your progress when you log out."
-                : "Enter your player handle to start a fresh challenge session."}
+              Enter a new handle to start fresh at 0 points, or pick an existing account below to resume your saved progress.
             </p>
 
-            <form onSubmit={handleAuthSubmit} className="space-y-4">
+            {savedAccounts.length > 0 && (
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-mono text-slate-400">
+                  SAVED ACCOUNTS ON THIS BROWSER:
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {savedAccounts.map((acc) => (
+                    <button
+                      key={acc}
+                      type="button"
+                      onClick={() => setAuthInput(acc)}
+                      className="text-xs font-mono px-2.5 py-1 rounded bg-[#141c2b] border border-slate-700 hover:border-[#a3ea2a] text-slate-200"
+                    >
+                      @{acc}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <form onSubmit={handleSignInSubmit} className="space-y-4">
               <input
                 type="text"
-                placeholder={authMode === "create" ? "Choose a new handle (e.g. Player_Two)" : "Enter your handle"}
-                value={handleInput}
-                onChange={(e) => setHandleInput(e.target.value)}
+                placeholder="Enter handle (e.g. Junior_Hacker)"
+                value={authInput}
+                onChange={(e) => setAuthInput(e.target.value)}
                 className="w-full bg-[#141c2b] border border-slate-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#a3ea2a]"
                 autoFocus
+                required
               />
-
-              {authError && (
-                <p className="text-xs text-rose-400 font-medium">{authError}</p>
-              )}
-
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
-                  onClick={closeModal}
+                  onClick={() => setAuthModalOpen(false)}
                   className="px-4 py-2 text-xs text-slate-300 hover:text-white"
                 >
                   Cancel
@@ -402,7 +271,7 @@ export default function Shell({
                   type="submit"
                   className="bg-[#a3ea2a] hover:bg-[#b5f542] text-[#161e2d] font-bold px-5 py-2 rounded-md text-xs"
                 >
-                  {authMode === "create" ? "Create & Continue" : "Sign In"}
+                  Continue
                 </button>
               </div>
             </form>
