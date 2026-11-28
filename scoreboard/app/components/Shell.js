@@ -4,6 +4,43 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 
+export const SEEDED_ACCOUNTS = {
+  "Swayam (Lab Author)": {
+    password: "password123",
+    solvedIds: [1, 2, 3, 4, 5, 6, 7, 8],
+    badge: "Lead Auditor",
+  },
+  "Exploit Hunter": {
+    password: "password123",
+    solvedIds: [1, 2, 3, 5],
+    badge: "Exploit Hunter",
+  },
+};
+
+export function seedDefaultAccounts() {
+  try {
+    const raw = localStorage.getItem("ctf_users");
+    if (!raw) {
+      localStorage.setItem("ctf_users", JSON.stringify(SEEDED_ACCOUNTS));
+      return SEEDED_ACCOUNTS;
+    }
+    const parsed = JSON.parse(raw);
+    let changed = false;
+    for (const [key, val] of Object.entries(SEEDED_ACCOUNTS)) {
+      if (!parsed[key]) {
+        parsed[key] = val;
+        changed = true;
+      }
+    }
+    if (changed) {
+      localStorage.setItem("ctf_users", JSON.stringify(parsed));
+    }
+    return parsed;
+  } catch {
+    return SEEDED_ACCOUNTS;
+  }
+}
+
 export default function Shell({
   children,
   solvedCount = 0,
@@ -16,15 +53,17 @@ export default function Shell({
   const router = useRouter();
 
   const [activeUser, setActiveUser] = useState(null);
-  // mode: "login" (existing user + password) | "signup" (new user + password) | null
+  // modalMode: "login" | "signup" | "forgot" | null
   const [modalMode, setModalMode] = useState(null);
   const [redirectTarget, setRedirectTarget] = useState("/activity");
   const [handleInput, setHandleInput] = useState("");
   const [passwordInput, setPasswordInput] = useState("");
   const [authError, setAuthError] = useState("");
+  const [authNotice, setAuthNotice] = useState("");
 
   const refreshAccountState = () => {
     try {
+      seedDefaultAccounts();
       const current = localStorage.getItem("ctf_active_user");
       setActiveUser(current || null);
     } catch {
@@ -45,6 +84,7 @@ export default function Shell({
       setHandleInput("");
       setPasswordInput("");
       setAuthError("");
+      setAuthNotice("");
       if (onClearAuthRequest) onClearAuthRequest();
     }
   }, [authRequest, onClearAuthRequest]);
@@ -56,6 +96,7 @@ export default function Shell({
     setHandleInput("");
     setPasswordInput("");
     setAuthError("");
+    setAuthNotice("");
   };
 
   const closeModal = () => {
@@ -63,6 +104,7 @@ export default function Shell({
     setHandleInput("");
     setPasswordInput("");
     setAuthError("");
+    setAuthNotice("");
   };
 
   const handleAuthSubmit = (e) => {
@@ -80,10 +122,29 @@ export default function Shell({
     }
 
     try {
-      const usersMap = JSON.parse(localStorage.getItem("ctf_users") || "{}");
+      const usersMap = seedDefaultAccounts();
       const matchedExisting = Object.keys(usersMap).find(
         (k) => k.toLowerCase() === cleanName.toLowerCase()
       );
+
+      if (modalMode === "forgot") {
+        if (!matchedExisting) {
+          setAuthError(`No saved account found for "${cleanName}".`);
+          return;
+        }
+        usersMap[matchedExisting] = {
+          ...usersMap[matchedExisting],
+          password: cleanPass,
+        };
+        localStorage.setItem("ctf_users", JSON.stringify(usersMap));
+        setModalMode("login");
+        setPasswordInput("");
+        setAuthError("");
+        setAuthNotice(
+          `Password updated for "${matchedExisting}". Log in with your new password.`
+        );
+        return;
+      }
 
       if (modalMode === "login") {
         if (!matchedExisting) {
@@ -110,7 +171,7 @@ export default function Shell({
       if (modalMode === "signup") {
         if (matchedExisting) {
           setAuthError(
-            `Handle "${matchedExisting}" is already taken. Use Log In or pick another handle.`
+            `Handle "${matchedExisting}" already exists. Use Log In or choose a new handle.`
           );
           return;
         }
@@ -152,7 +213,6 @@ export default function Shell({
       {/* ================= TOP HEADER ================= */}
       <header className="sticky top-0 z-50 bg-[#161e2d]/95 backdrop-blur border-b border-slate-800/90">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-4">
-          {/* Brand Logo */}
           <div className="flex items-center gap-3 shrink-0">
             <div className="h-10 w-10 rounded-xl bg-[#1f293d] border border-slate-700 flex items-center justify-center">
               <span className="font-mono text-xs font-extrabold text-[#a3ea2a] leading-none text-center">
@@ -169,7 +229,6 @@ export default function Shell({
             </div>
           </div>
 
-          {/* Navigation Links: Only shown when logged in (landing page is hidden after login) */}
           {activeUser && (
             <nav className="flex items-center gap-6 sm:gap-7 text-xs font-medium">
               <Link
@@ -222,7 +281,6 @@ export default function Shell({
             </nav>
           )}
 
-          {/* Right Controls: Log Out + Score when logged in; Log In + Sign In when logged out */}
           <div className="flex items-center gap-2.5">
             {activeUser ? (
               <>
@@ -287,7 +345,7 @@ export default function Shell({
         </div>
       </footer>
 
-      {/* ================= PASSWORD-PROTECTED LOG IN / SIGN IN MODAL ================= */}
+      {/* ================= LOG IN / SIGN IN / FORGOT PASSWORD MODAL ================= */}
       {modalMode && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-[#1d273b] border border-slate-700 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
@@ -295,6 +353,8 @@ export default function Shell({
               <h3 className="text-lg font-extrabold text-white">
                 {modalMode === "login"
                   ? "Log In to Existing Account"
+                  : modalMode === "forgot"
+                  ? "Forgot Password — Reset Credentials"
                   : "Sign In & Create New Account"}
               </h3>
               <button
@@ -307,9 +367,17 @@ export default function Shell({
 
             <p className="text-xs text-slate-300 leading-relaxed">
               {modalMode === "login"
-                ? "Enter your saved handle and password to resume your challenges and points."
+                ? "Enter your account handle and password to resume saved progress."
+                : modalMode === "forgot"
+                ? "Enter an existing account handle and set a new password (at least 6 characters)."
                 : "Create a new player handle and password (at least 6 characters) to start fresh."}
             </p>
+
+            {authNotice && (
+              <p className="text-xs text-[#a3ea2a] font-medium bg-[#141c2b] border border-[#a3ea2a]/30 rounded-lg p-2.5">
+                {authNotice}
+              </p>
+            )}
 
             <form onSubmit={handleAuthSubmit} className="space-y-3">
               <div>
@@ -319,9 +387,9 @@ export default function Shell({
                 <input
                   type="text"
                   placeholder={
-                    modalMode === "login"
-                      ? "Your existing handle"
-                      : "New handle (e.g. CyberAnalyst_01)"
+                    modalMode === "signup"
+                      ? "New handle (e.g. CyberAnalyst_01)"
+                      : "Account handle"
                   }
                   value={handleInput}
                   onChange={(e) => {
@@ -335,11 +403,15 @@ export default function Shell({
 
               <div>
                 <label className="block text-[11px] font-mono text-slate-400 mb-1">
-                  PASSWORD
+                  {modalMode === "forgot" ? "NEW PASSWORD" : "PASSWORD"}
                 </label>
                 <input
                   type="password"
-                  placeholder="Enter password (min. 6 characters)"
+                  placeholder={
+                    modalMode === "forgot"
+                      ? "Enter new password (min. 6 characters)"
+                      : "Enter password (min. 6 characters)"
+                  }
                   value={passwordInput}
                   onChange={(e) => {
                     setPasswordInput(e.target.value);
@@ -349,6 +421,23 @@ export default function Shell({
                 />
               </div>
 
+              {modalMode === "login" && (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModalMode("forgot");
+                      setPasswordInput("");
+                      setAuthError("");
+                      setAuthNotice("");
+                    }}
+                    className="text-xs text-amber-400 hover:underline"
+                  >
+                    Forgot Password?
+                  </button>
+                </div>
+              )}
+
               {authError && (
                 <p className="text-xs text-rose-400 font-medium">{authError}</p>
               )}
@@ -357,14 +446,16 @@ export default function Shell({
                 <button
                   type="button"
                   onClick={() => {
-                    setModalMode(modalMode === "login" ? "signup" : "login");
+                    setModalMode(modalMode === "signup" ? "login" : "signup");
+                    setPasswordInput("");
                     setAuthError("");
+                    setAuthNotice("");
                   }}
                   className="text-xs text-sky-400 hover:underline"
                 >
-                  {modalMode === "login"
-                    ? "New user? Sign In"
-                    : "Existing user? Log In"}
+                  {modalMode === "signup"
+                    ? "Existing user? Log In"
+                    : "New user? Sign In"}
                 </button>
 
                 <div className="flex gap-2">
@@ -379,7 +470,11 @@ export default function Shell({
                     type="submit"
                     className="bg-[#a3ea2a] hover:bg-[#b5f542] text-[#161e2d] font-bold px-4 py-2 rounded-md text-xs"
                   >
-                    {modalMode === "login" ? "Log In" : "Create Account"}
+                    {modalMode === "login"
+                      ? "Log In"
+                      : modalMode === "forgot"
+                      ? "Reset Password"
+                      : "Create Account"}
                   </button>
                 </div>
               </div>

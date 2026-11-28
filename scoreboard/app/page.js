@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import Shell from "./components/Shell";
+import Shell, { seedDefaultAccounts } from "./components/Shell";
 
 export default function LandingPage() {
   const router = useRouter();
@@ -11,6 +11,7 @@ export default function LandingPage() {
 
   useEffect(() => {
     try {
+      seedDefaultAccounts();
       const current = localStorage.getItem("ctf_active_user");
       if (current) {
         router.replace("/activity");
@@ -36,7 +37,6 @@ export default function LandingPage() {
       {/* ================= HERO SECTION ================= */}
       <section className="relative overflow-hidden bg-gradient-to-b from-[#161e2d] via-[#182234] to-[#131a27]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-14 pb-24 md:pt-20 md:pb-28 grid lg:grid-cols-12 gap-12 items-center relative z-10">
-          {/* Left Headline & Two Auth Buttons */}
           <div className="lg:col-span-7 space-y-6">
             <h1 className="text-4xl sm:text-5xl lg:text-[3.35rem] font-extrabold tracking-tight leading-[1.12] text-white">
               Anyone can master smart contract security with{" "}
@@ -112,11 +112,9 @@ export default function LandingPage() {
                   </radialGradient>
                 </defs>
 
-                {/* Ambient Backdrop */}
                 <rect width="420" height="340" rx="16" fill="#131a27" />
                 <circle cx="210" cy="165" r="145" fill="url(#cyberGlow)" />
 
-                {/* Floating Shield Node (Top Left) */}
                 <g className="animate-float-slow">
                   <rect
                     x="36"
@@ -144,7 +142,6 @@ export default function LandingPage() {
                   />
                 </g>
 
-                {/* Floating Lock Node (Top Right) */}
                 <g className="animate-float-delayed">
                   <rect
                     x="328"
@@ -174,7 +171,6 @@ export default function LandingPage() {
                   />
                 </g>
 
-                {/* Floating Smart Contract / Audit Tag (Right Middle) */}
                 <g className="animate-float-slow">
                   <rect
                     x="312"
@@ -199,15 +195,11 @@ export default function LandingPage() {
                   </text>
                 </g>
 
-                {/* Researcher Figure */}
-                {/* Head */}
                 <circle cx="210" cy="112" r="28" fill="#d99b72" />
-                {/* Hair */}
                 <path
                   d="M182 108 C182 86, 238 86, 238 108 C236 98, 224 94, 210 94 C196 94, 184 98, 182 108 Z"
                   fill="#1e293b"
                 />
-                {/* Glasses */}
                 <rect
                   x="191"
                   y="107"
@@ -237,7 +229,6 @@ export default function LandingPage() {
                   strokeWidth="2"
                 />
 
-                {/* Hoodie / Jacket Torso */}
                 <path
                   d="M156 265 C156 175, 175 148, 210 148 C245 148, 264 175, 264 265 Z"
                   fill="#1f2d46"
@@ -245,8 +236,6 @@ export default function LandingPage() {
                   strokeWidth="1.5"
                 />
 
-                {/* Laptop Held in Front */}
-                {/* Screen Lid */}
                 <rect
                   x="132"
                   y="164"
@@ -257,7 +246,6 @@ export default function LandingPage() {
                   stroke="#a3ea2a"
                   strokeWidth="2"
                 />
-                {/* Code Lines on Screen */}
                 <line
                   x1="146"
                   y1="184"
@@ -296,7 +284,6 @@ export default function LandingPage() {
                 />
                 <circle cx="264" cy="242" r="5" fill="#a3ea2a" />
 
-                {/* Laptop Base / Keyboard Deck */}
                 <polygon
                   points="114,262 306,262 322,276 98,276"
                   fill="#334155"
@@ -304,11 +291,9 @@ export default function LandingPage() {
                   strokeWidth="1.5"
                 />
 
-                {/* Hands Holding Laptop Edges */}
                 <circle cx="126" cy="258" r="10" fill="#d99b72" />
                 <circle cx="294" cy="258" r="10" fill="#d99b72" />
 
-                {/* Bottom Status Caption */}
                 <text
                   x="210"
                   y="308"
@@ -324,7 +309,6 @@ export default function LandingPage() {
           </div>
         </div>
 
-        {/* Wireframe Wave Divider */}
         <svg
           className="w-full h-16 sm:h-24 text-sky-400/20 pointer-events-none block"
           viewBox="0 0 1440 120"
@@ -344,7 +328,6 @@ export default function LandingPage() {
           />
         </svg>
 
-        {/* Bottom 4-Column Stats Bar */}
         <div className="bg-[#1b2436] border-y border-slate-800">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-7 grid grid-cols-2 lg:grid-cols-4 gap-6 text-center">
             <div>
@@ -383,7 +366,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ================= 3-STEP LEARNING PATHWAY ================= */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
         <div className="grid md:grid-cols-3 gap-6">
           <div className="bg-[#1d273b] border border-slate-800 rounded-xl p-6">

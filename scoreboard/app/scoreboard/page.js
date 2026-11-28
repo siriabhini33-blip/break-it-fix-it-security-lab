@@ -4,13 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { CHALLENGES } from "./../challenges";
-import Shell from "./../components/Shell";
-
-const INITIAL_LEADERBOARD = [
-  { name: "Swayam (Lab Author)", solved: 8, points: 1700, badge: "Lead Auditor" },
-  { name: "Team_0xShadow", solved: 5, points: 800, badge: "Exploit Hunter" },
-  { name: "ByteBreakers", solved: 3, points: 400, badge: "Cadet" },
-];
+import Shell, { seedDefaultAccounts } from "./../components/Shell";
 
 export default function ScoreboardPage() {
   const router = useRouter();
@@ -36,25 +30,23 @@ export default function ScoreboardPage() {
         return;
       }
 
-      const usersMap = JSON.parse(localStorage.getItem("ctf_users") || "{}");
+      const usersMap = seedDefaultAccounts();
       setActiveUser(current);
       setSolvedIds(usersMap[current]?.solvedIds || []);
 
-      const savedEntries = Object.entries(usersMap).map(([username, data]) => {
+      const entries = Object.entries(usersMap).map(([username, data]) => {
         const ids = data?.solvedIds || [];
         return {
           name: username === current ? `${username} (You)` : username,
           solved: ids.length,
           points: calcPoints(ids),
-          badge: getBadge(ids.length),
+          badge: data?.badge || getBadge(ids.length),
           isCurrentUser: username === current,
         };
       });
 
-      const merged = [...INITIAL_LEADERBOARD, ...savedEntries].sort(
-        (a, b) => b.points - a.points
-      );
-      setAllUsersLeaderboard(merged);
+      entries.sort((a, b) => b.points - a.points);
+      setAllUsersLeaderboard(entries);
       setCheckedAuth(true);
     } catch {
       router.replace("/");
@@ -88,7 +80,7 @@ export default function ScoreboardPage() {
               Campus CTF Live Scoreboard
             </h1>
             <p className="text-sm text-slate-400 mt-1">
-              All registered players and their saved scores appear below.
+              Rankings for Swayam (Lab Author), Exploit Hunter, and registered accounts.
             </p>
           </div>
 
@@ -100,7 +92,6 @@ export default function ScoreboardPage() {
           </Link>
         </div>
 
-        {/* Summary Stat Cards */}
         <div className="grid sm:grid-cols-3 gap-6">
           <div className="bg-[#1d273b] border border-slate-800 rounded-xl p-5">
             <div className="text-xs font-mono text-slate-400">ACTIVE HANDLE</div>
@@ -134,7 +125,6 @@ export default function ScoreboardPage() {
           </div>
         </div>
 
-        {/* Leaderboard Table */}
         <section className="bg-[#1d273b] border border-slate-800 rounded-2xl p-6 sm:p-8">
           <h2 className="text-xl font-bold mb-4">Standings</h2>
           <div className="overflow-x-auto">
@@ -178,7 +168,6 @@ export default function ScoreboardPage() {
           </div>
         </section>
 
-        {/* Per-Challenge Status Matrix */}
         <section className="bg-[#1d273b] border border-slate-800 rounded-2xl p-6 sm:p-8">
           <h2 className="text-xl font-bold mb-4">Your Challenge Checklist</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
