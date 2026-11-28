@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import { CHALLENGES } from "../challenges";
-import Shell from "../components/Shell";
+import { CHALLENGES } from "./../challenges";
+import Shell from "./../components/Shell";
 
 const CONTRACT_SNIPPETS = {
   1: {
@@ -168,7 +168,11 @@ export default function ActivityPage() {
 
       try {
         const usersMap = JSON.parse(localStorage.getItem("ctf_users") || "{}");
-        usersMap[activeUser] = { solvedIds: updated };
+        const existingAccount = usersMap[activeUser] || { password: "", solvedIds: [] };
+        usersMap[activeUser] = {
+          ...existingAccount,
+          solvedIds: updated,
+        };
         localStorage.setItem("ctf_users", JSON.stringify(usersMap));
       } catch {
         // Ignore storage errors
@@ -202,11 +206,9 @@ export default function ActivityPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-6">
           <div>
             <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
-              <Link href="/" className="hover:text-[#a3ea2a]">
-                Home
-              </Link>
-              <span>/</span>
-              <span className="text-[#a3ea2a]">Activity Arena</span>
+              <span>Activity Arena</span>
+              <span>•</span>
+              <span className="text-[#a3ea2a]">@{activeUser}</span>
             </div>
             <h1 className="text-3xl font-extrabold mt-1">
               Smart Contract CTF Challenges

@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import { CHALLENGES } from "../challenges";
-import Shell from "../components/Shell";
+import { CHALLENGES } from "./../challenges";
+import Shell from "./../components/Shell";
 
 const INITIAL_LEADERBOARD = [
   { name: "Swayam (Lab Author)", solved: 8, points: 1700, badge: "Lead Auditor" },
@@ -80,11 +80,9 @@ export default function ScoreboardPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-6">
           <div>
             <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
-              <Link href="/" className="hover:text-[#a3ea2a]">
-                Home
-              </Link>
-              <span>/</span>
-              <span className="text-[#a3ea2a]">Scoreboard</span>
+              <span>Scoreboard</span>
+              <span>•</span>
+              <span className="text-[#a3ea2a]">@{activeUser}</span>
             </div>
             <h1 className="text-3xl font-extrabold mt-1">
               Campus CTF Live Scoreboard
