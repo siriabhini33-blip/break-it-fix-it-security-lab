@@ -37,6 +37,21 @@ export default function Shell({ children, solvedCount = 0, userPoints = 0, onNam
     setAuthModalOpen(false);
   };
 
+  const handleLogout = () => {
+    try {
+      localStorage.removeItem("ctf_player_name");
+      localStorage.removeItem("ctf_solved_ids");
+      window.dispatchEvent(new Event("ctf_session_reset"));
+    } catch {
+      // Ignore storage errors
+    }
+    setPlayerName("Junior_Hacker");
+    setIsLoggedIn(false);
+    setAuthInput("");
+    if (onNameChange) onNameChange("Junior_Hacker");
+    setAuthModalOpen(true);
+  };
+
   return (
     <div id="top" className="min-h-screen flex flex-col bg-[#161e2d] text-white selection:bg-[#a3ea2a] selection:text-[#161e2d]">
       {/* ================= TOP HEADER ================= */}
@@ -110,17 +125,26 @@ export default function Shell({ children, solvedCount = 0, userPoints = 0, onNam
             </a>
           </nav>
 
-          {/* Right Handle & Points Pill */}
-          <div className="flex items-center gap-3">
+          {/* Right Handle, Log Out & Points Pill */}
+          <div className="flex items-center gap-2 sm:gap-3">
             <button
               onClick={() => {
-                setAuthInput(playerName);
+                setAuthInput(isLoggedIn ? playerName : "");
                 setAuthModalOpen(true);
               }}
-              className="border border-[#a3ea2a] text-[#a3ea2a] hover:bg-[#a3ea2a]/10 text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-md transition"
+              className="border border-[#a3ea2a] text-[#a3ea2a] hover:bg-[#a3ea2a]/10 text-xs sm:text-sm font-semibold px-3 py-2 rounded-md transition"
             >
-              {isLoggedIn ? `@${playerName}` : "Log In"}
+              {isLoggedIn ? `@${playerName}` : "New Account"}
             </button>
+
+            {isLoggedIn && (
+              <button
+                onClick={handleLogout}
+                className="bg-[#1d273b] hover:bg-rose-500/20 text-slate-200 hover:text-rose-300 border border-slate-700 hover:border-rose-500/50 text-xs sm:text-sm font-semibold px-3 py-2 rounded-md transition"
+              >
+                Log Out
+              </button>
+            )}
 
             <Link
               href="/scoreboard"
@@ -242,13 +266,13 @@ export default function Shell({ children, solvedCount = 0, userPoints = 0, onNam
         </div>
       </footer>
 
-      {/* Player Handle Modal */}
+      {/* Create / Set Hacker Handle Modal */}
       {authModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-[#1d273b] border border-slate-700 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-extrabold text-white">
-                Set Hacker Handle
+                {isLoggedIn ? "Switch Hacker Handle" : "Create New Hacker Account"}
               </h3>
               <button
                 onClick={() => setAuthModalOpen(false)}
@@ -258,12 +282,12 @@ export default function Shell({ children, solvedCount = 0, userPoints = 0, onNam
               </button>
             </div>
             <p className="text-xs text-slate-300">
-              Your handle and solved flags sync automatically between the Activity Arena and Scoreboard.
+              Enter a new player or team handle to start fresh on the Activity Arena and Scoreboard.
             </p>
             <form onSubmit={handleJoinSubmit} className="space-y-4">
               <input
                 type="text"
-                placeholder="e.g. 0xSwayam"
+                placeholder="e.g. CyberNewbie_02"
                 value={authInput}
                 onChange={(e) => setAuthInput(e.target.value)}
                 className="w-full bg-[#141c2b] border border-slate-700 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#a3ea2a]"
@@ -281,7 +305,7 @@ export default function Shell({ children, solvedCount = 0, userPoints = 0, onNam
                   type="submit"
                   className="bg-[#a3ea2a] hover:bg-[#b5f542] text-[#161e2d] font-bold px-5 py-2 rounded-md text-xs"
                 >
-                  Save Handle
+                  Create &amp; Save Handle
                 </button>
               </div>
             </form>
